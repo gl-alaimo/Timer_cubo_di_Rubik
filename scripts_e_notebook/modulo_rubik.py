@@ -44,9 +44,6 @@ mesi_ordinati = [
             ]
 
 
-# Funzioni per gli script
-
-
 def mostra_titolo():
     """Mostra il titolo del progetto sul terminale."""
 
@@ -370,6 +367,37 @@ def aggiunta_colonne_data(df_cubo:pandas.DataFrame) -> pandas.DataFrame:
     return df_cubo
 
 
+def aggiunta_colonne_giorni_settimana(df_cubo:pandas.DataFrame) -> pandas.DataFrame:
+    """Aggiunge colonne 'Giorno_settimana' e 'Fine_settimana" al DataFrame.
+
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+
+    Returns:
+        df_cubo (pandas.DataFrame): DataFrame aggiornato.
+    """
+    df_cubo = df_cubo.assign(Giorno_settimana=df_cubo["Data completa"].dt.day_name())
+    df_cubo["Giorno_settimana"] = df_cubo["Giorno_settimana"].replace(
+        {
+            "Monday":"Lunedì",
+            "Tuesday":"Martedì",
+            "Wednesday":"Mercoledì",
+            "Thursday":"Giovedì",
+            "Friday":"Venerdì",
+            "Saturday":"Sabato",
+            "Sunday":"Domenica",
+        }
+    )
+
+    def fine_settimana(giorni):
+        return giorni.apply(
+            lambda giorno: "Fine settimana" if giorno in ("Sabato", "Domenica")
+            else "Giorno lavorativo")
+
+    df_cubo = df_cubo.assign(Fine_settimana=fine_settimana(df_cubo["Giorno_settimana"]))
+    return df_cubo
+
+
 def mostra_record(cubo:str) -> str:
     """Mostra le informazioni riguardanti il record personale sul terminale.
 
@@ -422,75 +450,6 @@ def selezione_cubo(cubo:str):
     else:
         genera_movimenti_casuali(lista_movimenti=movimenti_cubi_grandi)
 
-
-def calcolo_distribuzione_dati(df_cubo:pandas.DataFrame):
-    """Calcola la distribuzione dei dati di risoluzione con le percentuali.
-    
-    Params:
-        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
-    
-    Returns:
-        None.
-    """
-    distrib = df_cubo["Secondi"].describe().round(decimals=2)
-    print(
-        "Numero di risoluzioni:", int(distrib.iloc[0]),
-        "\nTempo medio:", distrib.iloc[1],
-        "\nScarto quadratico medio:", distrib.iloc[2],
-        "\nTempo minimo:", distrib.iloc[3],
-        "\nTempo medio del 25% delle risoluzioni:", distrib.iloc[4],
-        "\nTempo medio del 50% delle risoluzioni:", distrib.iloc[5],
-        "\nTempo medio del 75% delle risoluzioni:", distrib.iloc[6],
-        "\nTempo massimo:", distrib.iloc[7]
-    )
-
-
-def grafico_distribuzione_dati(df_cubo:pandas.DataFrame):
-    """Crea un grafico con la distribuzione dei dati.
-    Params:
-        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
-    
-    Returns:
-        None.
-    """
-    sns.violinplot(data=df_cubo, y=df_cubo["Secondi"])
-    plt.title("Distibuzione dei dati di risoluzione")
-
-
-def media_nel_tempo(df_cubo:pandas.DataFrame, num_risoluzioni:int = 5):
-    """
-    Calcola la media dei tempi delle risoluzioni per ogni 5 risoluzioni.
-    
-    Params:
-        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
-        num_risoluzioni (int): Numero di risoluzioni da prendere in considrazione per il calcolo della media.
-    
-    Returns:
-        None.
-    """
-    print(df_cubo["Secondi"].rolling(num_risoluzioni).mean())
-
-
-def grafico_media_nel_tempo(df_cubo:pandas.DataFrame, num_risoluzioni:int = 5):
-    """Crea un grafico con la media dei tempi delle risoluzioni per ogni 5 risoluzioni.
-    
-    Params:
-        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
-        num_risoluzioni (int): Numero di risoluzioni da prendere in considrazione per il calcolo della media.
-
-    Returns:
-        None.
-    """
-    plt.figure(figsize=(11,5))
-    df_cubo["Secondi"].rolling(num_risoluzioni).mean().plot()
-    plt.title("Grafico con l'andamento della media")
-    plt.xlabel("Numero risoluzioni")
-    plt.ylabel("Secondi")
-
-
-
-
-# Funzioni per i notebook
 
 def grafico_medie_mensili(df_cubo: pandas.DataFrame, anno: int) -> None:
     """Crea un grafico con il tempo medio mensile delle soluzioni per un determinato tipo di cubo.
@@ -986,7 +945,8 @@ def caricamento_dati(cubo: str) -> pandas.DataFrame:
         # Inserimento colonna "Tempo" con i secondi convertiti in minuti e secondi
         df.insert(loc=2, column="Tempo", value=df["Secondi"].apply(conversione_secondi))
         df['Tempo'] = df['Tempo'].apply(lambda x: f"{x[0]}:{x[1]:05.2f}")
-        df = aggiunta_colonne_data(df)
+        df = aggiunta_colonne_data(df_cubo=df)
+        df = aggiunta_colonne_giorni_settimana(df_cubo=df)
         return df
     else:
         print("Nessuna risoluzione presente per questo cubo")
@@ -1245,3 +1205,101 @@ def calcolo_correlazione(df: pandas.DataFrame) -> float:
         print("Questo valore indica che maggiore è il numero di risoluzioni, maggiore è il tempo di risoluzione")
     elif coefficiente_di_correlazione == 1:
         print("Questo valore indica che ogni singola volta che si risolve il cubo il tempo di risoluzione è maggiore")
+
+
+def calcolo_distribuzione_dati(df_cubo:pandas.DataFrame):
+    """Calcola la distribuzione dei dati di risoluzione con le percentuali.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+    
+    Returns:
+        None.
+    """
+    distrib = df_cubo["Secondi"].describe().round(decimals=2)
+    print(
+        "Numero di risoluzioni:", int(distrib.iloc[0]),
+        "\nTempo medio:", distrib.iloc[1],
+        "\nScarto quadratico medio:", distrib.iloc[2],
+        "\nTempo minimo:", distrib.iloc[3],
+        "\nTempo medio del 25% delle risoluzioni:", distrib.iloc[4],
+        "\nTempo medio del 50% delle risoluzioni:", distrib.iloc[5],
+        "\nTempo medio del 75% delle risoluzioni:", distrib.iloc[6],
+        "\nTempo massimo:", distrib.iloc[7]
+    )
+
+
+def grafico_distribuzione_dati(df_cubo:pandas.DataFrame):
+    """Crea un grafico con la distribuzione dei dati.
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+    
+    Returns:
+        None.
+    """
+    sns.violinplot(data=df_cubo, y=df_cubo["Secondi"])
+    plt.title("Distibuzione dei dati di risoluzione")
+
+
+def media_nel_tempo(df_cubo:pandas.DataFrame, num_risoluzioni:int = 5):
+    """
+    Calcola la media dei tempi delle risoluzioni per ogni 5 risoluzioni.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+        num_risoluzioni (int): Numero di risoluzioni da prendere in considrazione per il calcolo della media.
+    
+    Returns:
+        None.
+    """
+    print(df_cubo["Secondi"].rolling(num_risoluzioni).mean())
+
+
+def grafico_media_nel_tempo(df_cubo:pandas.DataFrame, num_risoluzioni:int = 5):
+    """Crea un grafico con la media dei tempi delle risoluzioni per ogni 5 risoluzioni.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+        num_risoluzioni (int): Numero di risoluzioni da prendere in considrazione per il calcolo della media.
+
+    Returns:
+        None.
+    """
+    plt.figure(figsize=(11,5))
+    df_cubo["Secondi"].rolling(num_risoluzioni).mean().plot()
+    plt.title("Grafico con l'andamento della media")
+    plt.xlabel("Numero risoluzioni")
+    plt.ylabel("Secondi")
+
+
+def num_risoluz_giorno_settimana(df_cubo:pandas.DataFrame):
+    """Calcola il numero di risoluzioni in base al giorno della settimana.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+
+    Returns:
+        None.
+    """
+    print(df_cubo.groupby(by="Giorno_settimana")["Giorno_settimana"]\
+          .count().sort_values(ascending=False))
+
+
+def grafico_num_risoluz_giorno_settimana(df_cubo:pandas.DataFrame):
+    """Crea un grafico con il numero di risoluzioni in base al giorno della settimana.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+
+    Returns:
+        None.
+    """
+    dati_per_grafico = df_cubo.groupby(by="Giorno_settimana")["Giorno_settimana"]\
+    .count().sort_values(ascending=False)
+    dati_per_grafico.plot(
+        kind="barh",
+        title="Risoluzioni in base al giorno della settimana",
+        xlabel="Numero di risoluzioni",
+        ylabel="Giorno della settimana")
+
+
