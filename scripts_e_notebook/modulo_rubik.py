@@ -400,7 +400,7 @@ def mischiare_square_1():
     print()
 
 
-def selezione_cubo(cubo):
+def selezione_cubo(cubo:str):
     """Esegue una delle varie funzioni per mischiare il cubo in base al cubo inserito
     
     Params:
@@ -421,6 +421,73 @@ def selezione_cubo(cubo):
         genera_movimenti_casuali(lista_movimenti=movimenti_cubi_piccoli)
     else:
         genera_movimenti_casuali(lista_movimenti=movimenti_cubi_grandi)
+
+
+def calcolo_distribuzione_dati(df_cubo:pandas.DataFrame):
+    """Calcola la distribuzione dei dati di risoluzione con le percentuali.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+    
+    Returns:
+        None.
+    """
+    distrib = df_cubo["Secondi"].describe().round(decimals=2)
+    print(
+        "Numero di risoluzioni:", int(distrib.iloc[0]),
+        "\nTempo medio:", distrib.iloc[1],
+        "\nScarto quadratico medio:", distrib.iloc[2],
+        "\nTempo minimo:", distrib.iloc[3],
+        "\nTempo medio del 25% delle risoluzioni:", distrib.iloc[4],
+        "\nTempo medio del 50% delle risoluzioni:", distrib.iloc[5],
+        "\nTempo medio del 75% delle risoluzioni:", distrib.iloc[6],
+        "\nTempo massimo:", distrib.iloc[7]
+    )
+
+
+def grafico_distribuzione_dati(df_cubo:pandas.DataFrame):
+    """Crea un grafico con la distribuzione dei dati.
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+    
+    Returns:
+        None.
+    """
+    sns.violinplot(data=df_cubo, y=df_cubo["Secondi"])
+    plt.title("Distibuzione dei dati di risoluzione")
+
+
+def media_nel_tempo(df_cubo:pandas.DataFrame, num_risoluzioni:int = 5):
+    """
+    Calcola la media dei tempi delle risoluzioni per ogni 5 risoluzioni.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+        num_risoluzioni (int): Numero di risoluzioni da prendere in considrazione per il calcolo della media.
+    
+    Returns:
+        None.
+    """
+    print(df_cubo["Secondi"].rolling(num_risoluzioni).mean())
+
+
+def grafico_media_nel_tempo(df_cubo:pandas.DataFrame, num_risoluzioni:int = 5):
+    """Crea un grafico con la media dei tempi delle risoluzioni per ogni 5 risoluzioni.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+        num_risoluzioni (int): Numero di risoluzioni da prendere in considrazione per il calcolo della media.
+
+    Returns:
+        None.
+    """
+    plt.figure(figsize=(11,5))
+    df_cubo["Secondi"].rolling(num_risoluzioni).mean().plot()
+    plt.title("Grafico con l'andamento della media")
+    plt.xlabel("Numero risoluzioni")
+    plt.ylabel("Secondi")
+
+
 
 
 # Funzioni per i notebook
