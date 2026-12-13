@@ -37,6 +37,7 @@ BLUE = "#0caaf6"
 PURPLE = "#7366cb"
 GRAY = "#838d99"
 TURQUOISE = "#479fa6"
+BROWN = "#9f552d"
 
 MONTHS_ORDER = [
     "January",
@@ -52,8 +53,6 @@ MONTHS_ORDER = [
     "November",
     "December",
 ]
-
-# Functions for scripts
 
 
 def show_title():
@@ -407,7 +406,7 @@ def scramble_square_1():
     print()
 
 
-def select_cube_scramble(cube):
+def select_cube_scramble(cube:str):
     """Runs a specific function for scrambling the cube based on the cube type.
     
     Params:
@@ -429,8 +428,6 @@ def select_cube_scramble(cube):
     else:
         generate_random_moves(moves_list=large_cubes_moves)
 
-
-# Functions for notebooks
 
 def monthly_averages_chart(df_cube: pandas.DataFrame, year: int) -> None:
     """Creates a chart with the monthly average time of solves for a specific cube type.
@@ -729,7 +726,8 @@ def load_data(cube: str) -> pandas.DataFrame:
         # Insert "Time" column with seconds converted to minutes and seconds
         df.insert(loc=2, column="Time", value=df["Seconds"].apply(convert_seconds))
         df['Time'] = df['Time'].apply(lambda x: f"{x[0]}:{x[1]:05.2f}")
-        df = add_date_columns(df)
+        df = add_date_columns(df_cube=df)
+        df = add_weekday_columns(df_cube=df)
         return df
     else:
         print("No solves found for this type of cube.")
@@ -871,7 +869,7 @@ def top_solves_ranking(df_cube: pandas.DataFrame) -> None:
     df_top_10.insert(loc=6, column="Time Difference", value=pandas.DataFrame.diff(df_top_10["Seconds"]))
     df_top_10["Time Difference"] = df_top_10["Time Difference"].fillna(value=0)
     df_top_10.drop(columns=["Cube"], inplace=True)
-    print(df_top_10)
+    print(df_top_10[["Full Date", "Seconds", "Time", "Time Difference"]])
 
 
 def yearly_solves_count(df_cube: pandas.DataFrame) -> pandas.Series:
@@ -1184,3 +1182,154 @@ def annual_records_chart(df_cube: pandas.DataFrame) -> None:
     for bar in chart.containers:
         chart.bar_label(container=bar, labels=chart_data.values.round(2), label_type='center')
     plt.show()
+
+
+def add_weekday_columns(df_cube: pandas.DataFrame) -> pandas.DataFrame:
+    """Add 'Weekday' and 'Day type' columns to the DataFrame.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        df_cube (pandas.DataFrame): Updated DataFrame.
+    """
+    df_cube = df_cube.assign(Weekday=df_cube["Full Date"].dt.day_name())
+
+    def weekend(days):
+        return days.apply(
+            lambda day: "Weekend" if day in ("Saturday", "Sunday")
+            else "Workday")
+
+    df_cube = df_cube.assign(**{"Day type": weekend(df_cube["Weekday"])})
+    return df_cube
+
+
+def calculate_data_distribution(df_cube: pandas.DataFrame):
+    """Calculate the solve-time distribution and percentages.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        None.
+    """
+    distribution = df_cube["Seconds"].describe().round(decimals=2)
+    print(
+        "Number of solves:", int(distribution.iloc[0]),
+        "\nAverage time:", distribution.iloc[1],
+        "\nStandard deviation:", distribution.iloc[2],
+        "\nMinimum time:", distribution.iloc[3],
+        "\n25% solve-time average:", distribution.iloc[4],
+        "\n50% solve-time average:", distribution.iloc[5],
+        "\n75% solve-time average:", distribution.iloc[6],
+        "\nMaximum time:", distribution.iloc[7]
+    )
+
+
+def plot_data_distribution(df_cube: pandas.DataFrame):
+    """Create a chart showing the distribution of the solve data.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        None.
+    """
+    sns.violinplot(data=df_cube, y=df_cube["Seconds"])
+    plt.title("Solve-time data distribution")
+
+
+def average_over_time(df_cube: pandas.DataFrame, num_solves: int = 5):
+    """Calculate the moving average of solve times for every five solves.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+        num_solves (int): Number of solves to include in each average.
+
+    Returns:
+        None.
+    """
+    print(df_cube["Seconds"].rolling(num_solves).mean())
+
+
+def plot_average_over_time(df_cube: pandas.DataFrame, num_solves: int = 5):
+    """Plot the moving average of solve times for every five solves.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+        num_solves (int): Number of solves to include in each average.
+
+    Returns:
+        None.
+    """
+    plt.figure(figsize=(11, 5))
+    df_cube["Seconds"].rolling(num_solves).mean().plot()
+    plt.title("Average solve-time trend")
+    plt.xlabel("Number of solves")
+    plt.ylabel("Seconds")
+
+
+def solve_count_by_weekday(df_cube: pandas.DataFrame):
+    """Calculate the number of solves by weekday.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        None.
+    """
+    print(df_cube.groupby(by="Weekday")["Weekday"]\
+          .count().sort_values(ascending=False))
+
+
+def plot_solve_count_by_weekday(df_cube: pandas.DataFrame):
+    """Plot the number of solves by weekday.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        None.
+    """
+    chart_data = df_cube.groupby(by="Weekday")["Weekday"]\
+        .count().sort_values(ascending=False)
+    chart_data.plot(
+        kind="barh",
+        title="Solves by weekday",
+        xlabel="Number of solves",
+        ylabel="Weekday",
+        color=BROWN)
+
+
+def solve_count_by_day_type(df_cube: pandas.DataFrame):
+    """Calculate the number of solves for workdays and weekends.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        None.
+    """
+    num_solves = df_cube.groupby(by="Day type")["Day type"].count()
+    if len(num_solves) > 1:
+        print("Number of workday solves:", num_solves.iloc[1],\
+            "\nNumber of weekend solves:", num_solves.iloc[0])
+    else:
+        print("Data is not available at the moment.")
+
+
+def plot_solve_count_by_day_type(df_cube: pandas.DataFrame):
+    """Plot the number of solves for workdays and weekends.
+
+    Params:
+        df_cube (pandas.DataFrame): DataFrame containing solve data.
+
+    Returns:
+        None.
+    """
+    chart_data = df_cube.groupby(by="Day type")["Day type"].count()
+    chart_data.plot(kind="barh",
+                    title="Workday and weekend solves",
+                    xlabel="Number of solves",
+                    ylabel="",
+                    color=BROWN)
