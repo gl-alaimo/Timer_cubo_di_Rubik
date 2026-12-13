@@ -36,6 +36,7 @@ VERDE = "#73b06a"
 AZZURRO = "#0caaf6"
 GRIGIO = "#838d99"
 TURCHESE = "#479fa6"
+MARRONE = "#9f552d"
 
 
 mesi_ordinati = [
@@ -368,7 +369,7 @@ def aggiunta_colonne_data(df_cubo:pandas.DataFrame) -> pandas.DataFrame:
 
 
 def aggiunta_colonne_giorni_settimana(df_cubo:pandas.DataFrame) -> pandas.DataFrame:
-    """Aggiunge colonne 'Giorno_settimana' e 'Fine_settimana" al DataFrame.
+    """Aggiunge colonne 'Giorno_settimana' e 'Tipo_giorno" al DataFrame.
 
     Params:
         df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
@@ -394,7 +395,7 @@ def aggiunta_colonne_giorni_settimana(df_cubo:pandas.DataFrame) -> pandas.DataFr
             lambda giorno: "Fine settimana" if giorno in ("Sabato", "Domenica")
             else "Giorno lavorativo")
 
-    df_cubo = df_cubo.assign(Fine_settimana=fine_settimana(df_cubo["Giorno_settimana"]))
+    df_cubo = df_cubo.assign(Tipo_giorno=fine_settimana(df_cubo["Giorno_settimana"]))
     return df_cubo
 
 
@@ -1102,10 +1103,12 @@ def classifica_migliori_soluzioni(df_cubo: pandas.DataFrame) -> None:
     """
     print("Classifica delle 10 risoluzioni più veloci\n")
     df_top_10 = df_cubo.sort_values(by="Secondi", ascending=True).head(10).reset_index(drop=True)
-    df_top_10.insert(loc=6, column="Differenza secondi", value=pandas.DataFrame.diff(df_top_10["Secondi"]))
+    df_top_10.insert(loc=6,
+                     column="Differenza secondi",
+                     value=pandas.DataFrame.diff(df_top_10["Secondi"]))
     df_top_10["Differenza secondi"] = df_top_10["Differenza secondi"].fillna(value=0)
     df_top_10.drop(columns=["Cubo"], inplace=True)
-    print(df_top_10)
+    print(df_top_10[["Data completa", "Secondi", "Tempo", "Differenza secondi"]])
 
 
 def numero_risoluzioni_annuali(df_cubo:pandas.DataFrame) -> pandas.Series:
@@ -1300,6 +1303,41 @@ def grafico_num_risoluz_giorno_settimana(df_cubo:pandas.DataFrame):
         kind="barh",
         title="Risoluzioni in base al giorno della settimana",
         xlabel="Numero di risoluzioni",
-        ylabel="Giorno della settimana")
+        ylabel="Giorno della settimana",
+        color=MARRONE)
 
+
+def num_risoluz_fine_settimana(df_cubo:pandas.DataFrame):
+    """Calcola il numero di risoluzioni fatte durante e alla fine della settimana.
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+
+    Returns:
+        None.
+    """
+    num_risoluz = df_cubo.groupby(by="Tipo_giorno")["Tipo_giorno"].count()
+    if len(num_risoluz) > 1:
+        print("Numero risoluzioni dei giorni lavorativi:", num_risoluz.iloc[1],\
+            "\nNumero risoluzioni del fine settimana:", num_risoluz.iloc[0])
+    else:
+        print("Dati non disponibili al momento.")
+
+
+def grafico_num_risoluz_fine_settimana(df_cubo:pandas.DataFrame):
+    """Crea un grafico con il numero di risoluzioni fatte durante e alla fine della settimana
+    
+    Params:
+        df_cubo (pandas.DataFrame): DataFrame contenente i dati delle risoluzioni.
+
+    Returns:
+        None.
+    """
+    dati_per_grafico = df_cubo.groupby(by="Giorno_settimana")["Giorno_settimana"].count()
+    dati_per_grafico = df_cubo.groupby(by="Tipo_giorno")["Tipo_giorno"].count()
+    dati_per_grafico.plot(kind="barh",
+                        title="Risoluzioni dei giorni lavorativi e fine settimana",
+                        xlabel="Numero di risoluzioni",
+                        ylabel="",
+                        color=MARRONE)
 
