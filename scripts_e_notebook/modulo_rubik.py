@@ -1335,9 +1335,9 @@ def grafico_num_risoluz_fine_settimana(df_cubo:pandas.DataFrame):
     """
     dati_per_grafico = df_cubo.groupby(by="Giorno_settimana")["Giorno_settimana"].count()
     dati_per_grafico = df_cubo.groupby(by="Tipo_giorno")["Tipo_giorno"].count()
-    dati_per_grafico.plot(kind="barh",
-                        title="Risoluzioni dei giorni lavorativi e fine settimana",
-                        xlabel="Numero di risoluzioni",
-                        ylabel="",
-                        color=MARRONE)
-
+    dati_per_grafico.plot.pie(
+        title="Risoluzioni dei giorni lavorativi e fine settimana",
+        autopct="%.2f%%",
+        ylabel="",
+        colors=[MARRONE, "#bb8863"]
+        )
