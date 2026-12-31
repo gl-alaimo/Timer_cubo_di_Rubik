@@ -1328,8 +1328,9 @@ def plot_solve_count_by_day_type(df_cube: pandas.DataFrame):
         None.
     """
     chart_data = df_cube.groupby(by="Day type")["Day type"].count()
-    chart_data.plot(kind="barh",
-                    title="Workday and weekend solves",
-                    xlabel="Number of solves",
-                    ylabel="",
-                    color=BROWN)
+    chart_data.plot.pie(
+        title="Number of solves for workdays and weekends",
+        autopct="%.2f%%",
+        ylabel="",
+        colors=[BROWN, "#bb8863"]
+        )
